@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "maguyva": {
+      "type": "http",
+      "url": "https://maguyva.tools/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MAGUYVA_API_KEY}"
+      },
+      "headersHelper": "${CLAUDE_PLUGIN_ROOT}/hooks/default-repo-header.sh",
+      "alwaysLoad": true
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcp_servers": {
+    "maguyva": {
+      "url": "https://maguyva.tools/mcp",
+      "bearer_token_env_var": "MAGUYVA_API_KEY"
+    }
+  }
+}

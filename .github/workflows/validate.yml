@@ -1,0 +1,91 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # Deliberately unpinned: this install is a canary against upstream
+      # validator drift — we want the build to fail if the latest Claude Code
+      # rejects the plugin.
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude plugin validate . --strict
+      - run: claude plugin validate plugins/maguyva --strict
+
+      - name: Validate JSON files
+        run: |
+          printf '%s\n' \
+            .claude-plugin/marketplace.json \
+            .agents/plugins/marketplace.json \
+            plugins/maguyva/.claude-plugin/plugin.json \
+            plugins/maguyva/.codex-plugin/plugin.json \
+            plugins/maguyva/.mcp.json \
+            plugins/maguyva/mcp.codex.json \
+            plugins/maguyva/hooks/hooks.json \
+            | xargs -L1 jq -e . >/dev/null
+
+      - name: Shell syntax + lint
+        run: |
+          set -eu
+          for f in \
+            plugins/maguyva/hooks/session-start.sh \
+            plugins/maguyva/hooks/enter-plan-mode.sh \
+            plugins/maguyva/hooks/default-repo-header.sh \
+            plugins/maguyva/hooks/lib/repo-slug.sh \
+            install-skill.sh; do
+            sh -n "$f"
+          done
+          # shellcheck is preinstalled on ubuntu-latest runners.
+          # --severity=warning: the scripts carry deliberate info-level patterns
+          # (ASCII-only `tr` under LC_ALL=C; literal ${env:...} snippet text in
+          # printf; runtime-sourced lib). Gate on real warnings/errors only.
+          shellcheck -s sh --severity=warning \
+            plugins/maguyva/hooks/session-start.sh \
+            plugins/maguyva/hooks/enter-plan-mode.sh \
+            plugins/maguyva/hooks/default-repo-header.sh \
+            plugins/maguyva/hooks/lib/repo-slug.sh \
+            install-skill.sh
+
+      - name: Hook execution tests
+        run: |
+          set -eu
+          HOOK="$GITHUB_WORKSPACE/plugins/maguyva/hooks/session-start.sh"
+          git config --global init.defaultBranch main
+          git config --global user.email ci@example.com
+          git config --global user.name ci
+
+          # Normal GitHub remote: valid JSON and the expected slug
+          mkdir /tmp/hook-normal && cd /tmp/hook-normal
+          git init -q
+          git remote add origin git@github.com:example-org/example-repo.git
+          out=$(sh "$HOOK" </dev/null)
+          printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext' >/dev/null
+          printf '%s' "$out" | grep -F 'example-org/example-repo'
+
+          # Hostile remote (quotes and spaces): valid JSON, exit 0, no slug leak
+          mkdir /tmp/hook-hostile && cd /tmp/hook-hostile
+          git init -q
+          git config remote.origin.url 'https://github.com/own"er/re po.git'
+          out=$(sh "$HOOK" </dev/null)
+          printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext' >/dev/null
+          if printf '%s' "$out" | grep -qF 'likely indexed'; then
+            echo 'hostile remote produced a slug line' >&2
+            exit 1
+          fi
+
+          # Non-git directory: valid JSON, exit 0
+          mkdir /tmp/hook-nongit && cd /tmp/hook-nongit
+          out=$(sh "$HOOK" </dev/null)
+          printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext' >/dev/null

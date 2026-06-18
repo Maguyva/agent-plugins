@@ -1,0 +1,17 @@
+{
+  "name": "maguyva",
+  "version": "1.1.0",
+  "description": "Maguyva code-intelligence MCP server with a usage skill and session-start guidance for indexed-repo exploration",
+  "author": {
+    "name": "Maguyva"
+  },
+  "homepage": "https://maguyva.ai",
+  "license": "MIT",
+  "keywords": [
+    "code-intelligence",
+    "code-search",
+    "semantic-search",
+    "dependency-analysis",
+    "mcp"
+  ]
+}

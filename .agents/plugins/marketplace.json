@@ -1,0 +1,20 @@
+{
+  "name": "maguyva",
+  "interface": {
+    "displayName": "Maguyva"
+  },
+  "plugins": [
+    {
+      "name": "maguyva",
+      "source": {
+        "source": "local",
+        "path": "./plugins/maguyva"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
