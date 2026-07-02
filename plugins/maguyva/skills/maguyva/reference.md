@@ -42,7 +42,7 @@ Compact parameter reference.
 | `regex` | Regular-expression match |
 | `fuzzy` | Typo-tolerant; tune with `threshold` (0-1, higher = stricter) |
 
-`search_scope` targets `content`, `symbols`, or `files`.
+`search_scope` targets `content`, `symbols`, or `files`. The `files` index is trigram-only — `mode: "exact"` and `mode: "regex"` error there. Use `mode: "fuzzy"` to match filenames, or `search_scope: "content"` for exact/regex over file contents.
 
 ## Structural Search Filters (structural_search)
 

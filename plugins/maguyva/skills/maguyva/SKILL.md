@@ -7,6 +7,8 @@ description: Effective use of the Maguyva code-intelligence MCP tools. Use when 
 
 Maguyva indexes your repositories and answers codebase questions through semantic, symbol, structural, and dependency-graph search — one query spans the whole repo instead of scanning files.
 
+The index covers more than source: markdown, YAML, and config files are indexed too. Search docs, ADRs, and configs through the same tools — don't restrict a query to source files and miss the governance docs or config that answer it.
+
 ## Tool Selection
 
 | Need | Tool |
