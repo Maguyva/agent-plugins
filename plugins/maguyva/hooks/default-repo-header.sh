@@ -15,10 +15,23 @@
 # documented, the env export is. Slug detection is shared with the hooks via
 # repo-slug.sh; its whitelist excludes quotes/backslashes, so the slug is
 # JSON-safe without escaping.
+#
+# Never fall back to the spawn cwd: it is not the project dir (observed
+# resolving the harness config dir's git remote, which poisoned the static
+# header for the entire session). No default beats a wrong default — the
+# skill and hooks instruct passing `repository` explicitly regardless.
 
-cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || true
+if [ -z "$CLAUDE_PROJECT_DIR" ]; then
+  printf '{}\n'
+  exit 0
+fi
 
-. "$(dirname "$0")/lib/repo-slug.sh"
+# Resolve before cd: a relative $0 would dangle once the cwd changes.
+helper_dir=$(cd "$(dirname "$0")" && pwd) || { printf '{}\n'; exit 0; }
+
+cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || { printf '{}\n'; exit 0; }
+
+. "$helper_dir/lib/repo-slug.sh"
 
 if [ -n "$slug" ]; then
   printf '{"X-Maguyva-Default-Repo":"%s"}\n' "$slug"
