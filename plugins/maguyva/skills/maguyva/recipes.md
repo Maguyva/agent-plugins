@@ -1,15 +1,16 @@
 # Recipes
 
-Multi-tool playbooks. Each assumes the repository is indexed; pass `repository: "owner/repo"` explicitly when working outside the auto-detected repo.
+Multi-tool playbooks. Each assumes the repository is indexed; pass `repository: "owner/repo"` explicitly on every call (auto-detection can resolve the wrong repo).
 
 ## Refactor Blast Radius
 
 Before touching shared code:
 
 1. `find_symbol(symbol_name: "processPayment")` — confirm the definition and reference count.
-2. `analyze_dependencies(target: "processPayment", direction: "incoming", depth: "deep")` — the multi-hop tree of everything that would be affected.
+2. `analyze_dependencies(target: "processPayment", direction: "incoming", depth: "deep", include_metrics: true)` — the multi-hop tree of everything affected, plus a per-symbol `refactor_risk` rating (`low`/`medium`/`high` from articulation-point, bridge-count, and k-core analysis).
+3. When the risk is of a specific kind, re-scope with `graph_view`: `"type"` for what breaks in the inheritance hierarchy, `"data_flow"` for who reads/writes the state, `"control_flow"` for error paths (sparse view).
 
-The result sizes the change: a handful of callers means refactor freely; dozens across modules means plan a staged migration.
+The result sizes the change: a handful of callers at `low` risk means refactor freely; a `high`-risk articulation point bridging dozens of edges means plan a staged migration.
 
 ## PR Review Beyond the Diff
 
@@ -30,6 +31,14 @@ get_task_context(task_description: "add rate limiting to the webhook endpoint")
 
 Returns relevant code chunks, symbols, and dependencies in one bundle — the context you would otherwise assemble from five separate queries.
 
+Already know some anchor files? Seed them so they outrank keyword-derived guesses:
+
+```
+get_task_context(task_description: "...", seed_file_paths: ["src/app/api/webhooks/github/route.ts"])
+```
+
+Seeded files contribute content even when symbol-free (docs, config); `seed_symbol_ids` does the same for symbols you already hold IDs for.
+
 ## Cross-Repo Questions
 
 Answer questions about another indexed repo without cloning it:
@@ -43,7 +52,7 @@ Answer questions about another indexed repo without cloning it:
 Find the load-bearing code in an unfamiliar repo:
 
 1. `dependency_search(analysis_type: "centrality")` — most-depended-on symbols.
-2. `dependency_search(analysis_type: "modules")` — module-level dependency structure.
+2. `find_symbol(high_impact: true, include_metrics: true)` — browse high-impact symbols by graph metrics (omit `symbol_name` to browse; test/fixture paths are excluded by default).
 
 High-centrality symbols are where changes are riskiest and where reading pays off most.
 

@@ -17,10 +17,10 @@ The index covers more than source: markdown, YAML, and config files are indexed 
 | Conceptual "how does X work" / "where is the logic for Y" | `semantic_search` |
 | Where a named symbol is defined and referenced | `find_symbol` |
 | What calls this / what does this use | `dependency_search` |
-| Blast radius before changing shared code | `analyze_dependencies` |
+| Blast radius before changing shared code | `analyze_dependencies` — `include_metrics: true` adds per-symbol refactor-risk ratings |
 | Find all by shape (async functions, subclasses of X, calls to Y, decorator Z) | `structural_search` |
 | Repo-wide text search (exact, regex, typo-tolerant fuzzy) | `text_pattern_search` |
-| Starting work in an unfamiliar area | `get_task_context` — one call bundles code, symbols, dependencies |
+| Starting work in an unfamiliar area | `get_task_context` — one call bundles code, symbols, dependencies; seed with `seed_file_paths` when you already know anchor files |
 | File contents from a *different* indexed repo, or a branch not on local disk | `get_file` |
 | Which repos are indexed; exact slug format | `repository_context` |
 | Usage guidance or deterministic compute (hashing, date math, regex test) | `ask_maguyva` |
@@ -36,7 +36,7 @@ The index covers more than source: markdown, YAML, and config files are indexed 
 ## Caveats
 
 - **Never search for secrets.** Env files (`.env*`) are gitignored, so they are **not indexed** — querying Maguyva for an API key or secret *value* never finds it *and* transmits that value to an external endpoint where it may be logged. Use local `Grep`/`Read` on disk for anything in an env file.
-- **Always pass `repository`.** Include it on every tool call — the slug the SessionStart hook names for the current repo, or another indexed repo's slug to target that one. `repository_context(action: "list")` lists all.
+- **Always pass `repository`.** Include it on every tool call — the slug the SessionStart hook names for the current repo, or another indexed repo's slug to target that one. `repository_context(action: "list")` lists all. Omitting it falls back to a session-wide default header that can resolve to the wrong repo (`Namespace resolution failed` errors, or worse, silently querying the wrong repo).
 
 ## Staleness Caveat
 
