@@ -12,10 +12,6 @@ This repo is the canonical home for Maguyva's agent integrations:
   VS Code/Copilot, Gemini CLI, Cline, and other skills-compatible agents.
 - **An installer** (`install-skill.sh`) that drops the skill into any agent's skill directory.
 
-> **Migrating from `maguyva/claude-code-plugin`?** That marketplace still works but is frozen.
-> Re-point at this repo: `/plugin marketplace add maguyva/agent-plugins` then
-> `/plugin install maguyva@maguyva`.
-
 ## Prerequisites
 
 - A Maguyva account and an API key, created in the [maguyva.ai](https://maguyva.ai) dashboard.
